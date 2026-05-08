@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  DEPT_ADMIN
+  ASSET_MANAGER
+  STAFF
+}
+
+enum AssetStatus {
+  IN_USE
+  AVAILABLE
+  MAINTENANCE
+  TRANSFERRED
+  RETIRED
+}
+
+enum TransferStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  password      String
+  role          Role     @default(STAFF)
+  departmentId  String?
+  department    Department? @relation(fields: [departmentId], references: [id])
+  assets        Asset[]  @relation("Custodian")
+  transfers     TransferRequest[] @relation("Requester")
+  approvals     TransferRequest[] @relation("Approver")
+  auditLogs     AuditLog[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  code      String   @unique @default("TEMP") // e.g., IT, HR, FIN
+  location  String
+  users     User[]
+  assets    Asset[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Asset {
+  id              String      @id @default(uuid())
+  customAssetId   String      @unique // KA-{DEPT}-{YEAR}-{SEQUENCE}
+  category        String
+  description     String
+  purchaseDate    DateTime
+  purchaseValue   Float
+  status          AssetStatus @default(AVAILABLE)
+  departmentId    String
+  department      Department  @relation(fields: [departmentId], references: [id])
+  custodianId     String?
+  custodian       User?       @relation("Custodian", fields: [custodianId], references: [id])
+  transfers       TransferRequest[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model TransferRequest {
+  id                String         @id @default(uuid())
+  assetId           String
+  asset             Asset          @relation(fields: [assetId], references: [id])
+  fromDepartmentId  String
+  toDepartmentId    String
+  status            TransferStatus @default(PENDING)
+  requestedById     String
+  requestedBy       User           @relation("Requester", fields: [requestedById], references: [id])
+  approvedById      String?
+  approvedBy        User?          @relation("Approver", fields: [approvedById], references: [id])
+  requestDate       DateTime       @default(now())
+  actionDate        DateTime?
+  remarks           String?
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String   // CREATE, UPDATE, DELETE, TRANSFER_INIT, TRANSFER_APPROVE, etc.
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  entity    String   // Asset, User, TransferRequest
+  entityId  String
+  oldData   Json?
+  newData   Json?
+  timestamp DateTime @default(now())
+}

@@ -1,0 +1,21 @@
+export enum UserRole {
+  SUPER_ADMIN = "SUPER_ADMIN",
+  DEPT_ADMIN = "DEPT_ADMIN",
+  ASSET_MANAGER = "ASSET_MANAGER",
+  STAFF = "STAFF"
+}
+
+export enum AssetStatus {
+  IN_USE = "IN_USE",
+  AVAILABLE = "AVAILABLE",
+  MAINTENANCE = "MAINTENANCE",
+  TRANSFERRED = "TRANSFERRED",
+  RETIRED = "RETIRED"
+}
+
+export enum TransferStatus {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+  COMPLETED = "COMPLETED"
+}
